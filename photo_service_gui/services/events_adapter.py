@@ -1,7 +1,7 @@
 """Module for events adapter."""
 
 import copy
-import datetime
+import datetime as dt
 import json
 import logging
 import os
@@ -118,13 +118,13 @@ class EventsAdapter:
                 )
         return event
 
-    def get_local_datetime_now(self, event: dict) -> datetime.datetime:
+    def get_local_datetime_now(self, event: dict) -> dt.datetime:
         """Return local datetime object, time zone adjusted from event info."""
         time_zone = event["timezone"]
         if time_zone:
-            local_time_obj = datetime.datetime.now(ZoneInfo(time_zone))
+            local_time_obj = dt.datetime.now(ZoneInfo(time_zone))
         else:
-            local_time_obj = datetime.datetime.now(datetime.UTC)
+            local_time_obj = dt.datetime.now(dt.UTC)
         return local_time_obj
 
     def get_local_time(self, event: dict, time_format: str) -> str:
@@ -132,11 +132,11 @@ class EventsAdapter:
         lt = ""  # local time
         time_zone = event["timezone"]
         tn = (
-            datetime.datetime.now(
+            dt.datetime.now(
                 ZoneInfo(time_zone),
             )
             if time_zone
-            else datetime.datetime.now(datetime.UTC)
+            else dt.datetime.now(dt.UTC)
         )
 
         if time_format == "HH:MM":
