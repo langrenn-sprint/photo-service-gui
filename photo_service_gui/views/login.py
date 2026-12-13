@@ -7,8 +7,8 @@ import aiohttp_jinja2
 from aiohttp import web
 from aiohttp_session import new_session
 
-from photo_service_gui.services import UserAdapter
-from photo_service_gui.services.user_adapter import NOT_ACTIVATED
+from photo_service_gui.adapters import UserAdapter
+from photo_service_gui.adapters.user_adapter import NOT_ACTIVATED
 
 from .utils import (
     check_login_open,

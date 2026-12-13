@@ -9,7 +9,7 @@ from multidict import MultiDict
 
 from photo_service_gui.model import Album, AlbumSchema
 
-from .ids import require_id
+from ..services.ids import require_id
 
 PHOTOS_HOST_SERVER = os.getenv("PHOTOS_HOST_SERVER", "localhost")
 PHOTOS_HOST_PORT = os.getenv("PHOTOS_HOST_PORT", "8092")

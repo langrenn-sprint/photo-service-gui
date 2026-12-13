@@ -10,12 +10,12 @@ from typing import Any
 
 from dotenv import load_dotenv
 
-from .config_adapter import ConfigAdapter
-from .events_adapter import EventsAdapter
+from ..adapters.config_adapter import ConfigAdapter
+from ..adapters.events_adapter import EventsAdapter
 from .google_cloud_storage_adapter import GoogleCloudStorageAdapter
-from .live_stream_adapter import LiveStreamAdapter
-from .photos_file_adapter import PHOTOS_URL_PATH, PhotosFileAdapter
-from .service_instance_adapter import ServiceInstanceAdapter
+from ..adapters.live_stream_adapter import LiveStreamAdapter
+from ..adapters.photos_file_adapter import PHOTOS_URL_PATH, PhotosFileAdapter
+from ..adapters.service_instance_adapter import ServiceInstanceAdapter
 
 
 class LiveStreamService:

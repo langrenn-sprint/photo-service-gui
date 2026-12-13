@@ -13,7 +13,7 @@ from aiohttp import ClientSession, hdrs, web
 from multidict import MultiDict
 
 from .competition_format_adapter import CompetitionFormatAdapter
-from .ids import require_id
+from ..services.ids import require_id
 
 EVENTS_HOST_SERVER = os.getenv("EVENTS_HOST_SERVER", "localhost")
 EVENTS_HOST_PORT = os.getenv("EVENTS_HOST_PORT", "8082")

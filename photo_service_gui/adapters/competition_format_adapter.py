@@ -9,7 +9,7 @@ from pathlib import Path
 from aiohttp import ClientSession, hdrs, web
 from multidict import MultiDict
 
-from .ids import require_id
+from ..services.ids import require_id
 
 COMPETITION_FORMAT_HOST_SERVER = os.getenv(
     "COMPETITION_FORMAT_HOST_SERVER",

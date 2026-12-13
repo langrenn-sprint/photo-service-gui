@@ -10,7 +10,7 @@ from multidict import MultiDict
 from .events_adapter import (
     EventsAdapter,
 )
-from .ids import require_id
+from ..services.ids import require_id
 
 PHOTOS_HOST_SERVER = os.getenv("PHOTOS_HOST_SERVER", "localhost")
 PHOTOS_HOST_PORT = os.getenv("PHOTOS_HOST_PORT", "8092")

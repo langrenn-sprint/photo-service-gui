@@ -6,7 +6,7 @@ from http import HTTPStatus
 import pytest
 from aiohttp import web
 
-from photo_service_gui.services import PhotosAdapter
+from photo_service_gui.adapters import PhotosAdapter
 
 PHOTOS_HOST_SERVER = os.getenv("PHOTOS_HOST_SERVER", "localhost")
 PHOTOS_HOST_PORT = os.getenv("PHOTOS_HOST_PORT", "8092")

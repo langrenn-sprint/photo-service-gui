@@ -3,8 +3,8 @@
 import json
 import logging
 
-from .albums_adapter import AlbumsAdapter
-from .photos_adapter import PhotosAdapter
+from ..adapters.albums_adapter import AlbumsAdapter
+from ..adapters.photos_adapter import PhotosAdapter
 
 
 class FotoService:

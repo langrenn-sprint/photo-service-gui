@@ -8,7 +8,7 @@ from aiohttp import ClientSession, hdrs, web
 from aiohttp_session import Session
 from multidict import MultiDict
 
-from .ids import require_id
+from ..services.ids import require_id
 
 USERS_HOST_SERVER = os.getenv("USERS_HOST_SERVER")
 USERS_HOST_PORT = os.getenv("USERS_HOST_PORT")

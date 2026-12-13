@@ -9,9 +9,9 @@ adapters refuse an empty id. See langrenn-sprint/result-service-gui#247.
 import pytest
 from aiohttp import web
 
-from photo_service_gui.services.albums_adapter import AlbumsAdapter
+from photo_service_gui.adapters.albums_adapter import AlbumsAdapter
+from photo_service_gui.adapters.photos_adapter import PhotosAdapter
 from photo_service_gui.services.ids import require_id
-from photo_service_gui.services.photos_adapter import PhotosAdapter
 
 
 @pytest.fixture
@@ -27,9 +27,9 @@ async def requests(aiohttp_server, monkeypatch: pytest.MonkeyPatch) -> list:
     app.router.add_route("*", "/{tail:.*}", handle)
     server = await aiohttp_server(app)
     url = str(server.make_url("")).rstrip("/")
-    services = "photo_service_gui.services"
-    monkeypatch.setattr(f"{services}.photos_adapter.PHOTO_SERVICE_URL", url)
-    monkeypatch.setattr(f"{services}.albums_adapter.PHOTO_SERVICE_URL", url)
+    adapters = "photo_service_gui.adapters"
+    monkeypatch.setattr(f"{adapters}.photos_adapter.PHOTO_SERVICE_URL", url)
+    monkeypatch.setattr(f"{adapters}.albums_adapter.PHOTO_SERVICE_URL", url)
     return received
 
 

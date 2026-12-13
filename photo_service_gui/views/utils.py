@@ -7,10 +7,7 @@ from urllib.parse import urlencode
 from aiohttp import web
 from aiohttp_session import get_session, new_session
 
-from photo_service_gui.services import (
-    EventsAdapter,
-    UserAdapter,
-)
+from photo_service_gui.adapters import EventsAdapter, UserAdapter
 
 UNEXPECTED_ERROR = "Det har oppstått en uventet feil. Feilen er logget."
 LOGIN_AGAIN = "Innloggingen er utløpt. Logg inn på nytt."

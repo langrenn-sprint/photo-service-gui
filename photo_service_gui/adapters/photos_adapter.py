@@ -8,7 +8,7 @@ from http import HTTPStatus
 from aiohttp import ClientSession, hdrs, web
 from multidict import MultiDict
 
-from .ids import require_id
+from ..services.ids import require_id
 
 PHOTOS_HOST_SERVER = os.getenv("PHOTOS_HOST_SERVER", "localhost")
 PHOTOS_HOST_PORT = os.getenv("PHOTOS_HOST_PORT", "8092")

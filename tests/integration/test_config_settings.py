@@ -19,8 +19,8 @@ from typing import Any
 import pytest
 from aiohttp import web
 
-from photo_service_gui.services import ConfigAdapter
-from photo_service_gui.services.config_adapter import with_defaults
+from photo_service_gui.adapters import ConfigAdapter
+from photo_service_gui.adapters.config_adapter import with_defaults
 
 EVENT_ID = "e1"
 DEFAULTS = json.loads(Path("photo_service_gui/config/global_settings.json").read_text())
@@ -85,7 +85,7 @@ async def photo_service(
     app.router.add_put("/config", fake.update_config)
     server = await aiohttp_server(app)
     monkeypatch.setattr(
-        "photo_service_gui.services.config_adapter.PHOTO_SERVICE_URL",
+        "photo_service_gui.adapters.config_adapter.PHOTO_SERVICE_URL",
         str(server.make_url("")).rstrip("/"),
     )
     return fake
