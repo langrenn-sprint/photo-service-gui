@@ -5,18 +5,19 @@
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <meta http-equiv="refresh" content="{% block refresh %}{% endblock %}">
         <title>{% block titleheader %}{% endblock %}</title>
-        <link rel="stylesheet" href="../static/styles.css">
+        <link rel="stylesheet" href="/static/styles.css">
         <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
-        <link rel="stylesheet" href="../static/styles_new.css">
+        <link rel="stylesheet" href="/static/styles_new.css">
         {% if not event.organiser %}
-            <link rel="stylesheet" type="text/css" href="../static/styles_whitelabel.css">
+            <link rel="stylesheet" href="/static/styles_whitelabel.css">
         {% elif event.organiser[:5] == "Kjels" %}
-            <link rel="stylesheet" type="text/css" href="../static/styles_kjelsaas.css">
+            <link rel="stylesheet" href="/static/styles_kjelsaas.css">
         {% elif event.organiser[:3] == "Lyn" %}
-            <link rel="stylesheet" type="text/css" href="../static/styles_lyn.css">
+            <link rel="stylesheet" href="/static/styles_lyn.css">
         {% else %}
-            <link rel="stylesheet" type="text/css" href="../static/styles_whitelabel.css">
+            <link rel="stylesheet" href="/static/styles_whitelabel.css">
         {% endif %}
+        <script src="/static/app.js" defer></script>
         <script type="text/javascript">
             function confirm_delete(message) {
                 return window.confirm(message);
@@ -30,44 +31,30 @@
                 document.getElementById(id).value = "  Lagrer, vennligst vent... ";
                 return true;
             }
-
-            async function savefile(inp)
-            {
-                let formData = new FormData();
-                let file = inp.files[0];
-
-                formData.append("file", file);
-
-                const ctrl = new AbortController()    // timeout
-                setTimeout(() => ctrl.abort(), 5000);
-
-                let r = await fetch('/contestants',
-                    {method: "POST", body: formData, signal: ctrl.signal});
-
-            }
         </script>
     </head>
     <body>
+        <a class="skip-link" href="#main">Hopp til innhold</a>
         <header class="container-fluid">
             <div class="text-center">
-                <h2>{{ event.name }}&nbsp;<span class="event-logo-small"></span></h2>
+                <h2>{% block headercontainer %}{{ event.name }}{% endblock %}</h2>
             </div>
         </header>
         <main class="container" id="main" role="main">
-            <div class="w3-container-sticky">
+            <nav class="w3-container-sticky" aria-label="Hovedmeny">
             <ul>
                 <li class=dropdown>
-                <a href=javascript:void(0) class=dropbtn>...</a>
-                <div class=dropdown-content>
+                <button type="button" class=dropbtn aria-haspopup="true" aria-expanded="false" aria-controls="primary-menu">...</button>
+                <div class=dropdown-content id="primary-menu">
                     <table><tr><td>
-                    <a id="myIndex" href=/><img id=menu_icon src="../static/icon_event.png"> Forsiden</a>
+                    <a id="myIndex" href="/"><img class=menu_icon src="/static/icon_event.png" alt=""> Forsiden</a>
                     {% if event_id %}
                         {% if username != "Gjest" %}
                         </td><td width=200></td><td>
-                            <a href=photos?event_id={{ event_id }}><img id=menu_icon src="../static/icon_photos_adm.png"> Admin: Foto</a>
-                            <a href=video_events?event_id={{ event_id }}><img id=menu_icon src="../static/icon_photos_adm.png"> Admin: Deteksjon målpassering</a>
-                            <a href=config?event_id={{ event_id }}><img id=menu_icon src="../static/icon_settings.png"> Admin: Innstillinger</a>
-                            <a href=status?event_id={{ event_id }}><img id=menu_icon src="../static/icon_timing.png"> Admin: Status</a>
+                            <a href="/photos?event_id={{ event_id }}"><img class=menu_icon src="/static/icon_photos_adm.png" alt=""> Admin: Foto</a>
+                            <a href="/video_events?event_id={{ event_id }}"><img class=menu_icon src="/static/icon_photos_adm.png" alt=""> Admin: Deteksjon målpassering</a>
+                            <a href="/config?event_id={{ event_id }}"><img class=menu_icon src="/static/icon_settings.png" alt=""> Admin: Innstillinger</a>
+                            <a href="/status?event_id={{ event_id }}"><img class=menu_icon src="/static/icon_timing.png" alt=""> Admin: Status</a>
                         {% endif %}
                     {% endif %}
                     </td></tr></table>
@@ -78,21 +65,28 @@
                 </li>
                 {% block menuitems %}{% endblock %}
                 <li class=dropdown id=topborder style="float:right">
-                <a href=javascript:void(0) class=dropbtn><img id=menu_icon src="../static/icon_user.png">&nbsp;{{ username }}&nbsp;&nbsp;&nbsp;&nbsp;</a>
-                <div class=dropdown-content>
+                <button type="button" class=dropbtn aria-haspopup="true" aria-expanded="false" aria-controls="account-menu"><img class=menu_icon src="/static/icon_user.png" alt="">&nbsp;{{ username }}</button>
+                <div class=dropdown-content id="account-menu">
                     {% if username == "Gjest" %}
-                    <a href=/login class=dropbtn>Logg inn</a>
+                    <a href="/login" class=dropbtn>Logg inn</a>
                     {% else %}
-                    <a id="myUsers" href="/users">Brukere</a>
-                    <a id="mySettings" href="/settings">Globale innstillinger</a>
+                    <a href="/">Forsiden</a>
                     <a href="https://langrenn-sprint.github.io/docs" target="_blank">Docs</a>
                     <a href="/logout">Logg ut</a>
                     {% endif %}
                 </div>
                 </li>
             </ul>
+            </nav>
+            {% set info_text = informasjon|default("") %}
+            <div class="message-banner" id="info"
+                 role="{% if 'utløpt' in info_text|lower %}alert{% else %}status{% endif %}"
+                 aria-live="polite">
+                {{ info_text }}
+                {% if 'utløpt' in info_text|lower %}
+                    <a href="/login">Logg inn på nytt</a>
+                {% endif %}
             </div>
-            <div class="w3-container" id=info>{{ informasjon }}</div>
             {% block content %}{% endblock %}
             <div id="spacer"></div>
             <details class="info-box">

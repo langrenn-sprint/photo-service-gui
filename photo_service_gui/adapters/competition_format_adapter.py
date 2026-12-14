@@ -1,4 +1,4 @@
-"""Module for competition format adapter."""
+"""Module for events adapter."""
 
 import json
 import logging
@@ -9,7 +9,7 @@ from pathlib import Path
 from aiohttp import ClientSession, hdrs, web
 from multidict import MultiDict
 
-from ..services.ids import require_id
+from .ids import require_id
 
 COMPETITION_FORMAT_HOST_SERVER = os.getenv(
     "COMPETITION_FORMAT_HOST_SERVER",
@@ -20,10 +20,24 @@ COMPETITION_FORMAT_SERVICE_URL = (
     f"http://{COMPETITION_FORMAT_HOST_SERVER}:{COMPETITION_FORMAT_HOST_PORT}"
 )
 
+# The standard formats are the files config/standard_formats/<datatype>/<name>.json.
+# A format's name is its type label, an en dash and the file name, e.g.
+# individual_sprint/steinar_v2.json is "Sprint \u2013 steinar v2".
+STANDARD_FORMATS_DIR = Path(__file__).parent.parent / "config" / "standard_formats"
+TYPE_LABELS = {"individual_sprint": "Sprint", "interval_start": "Intervallstart"}
+NAME_SEPARATOR = " \u2013 "  # an en dash
+
+
+def standard_format_name(file: Path) -> str:
+    """Return the name of the standard format in this file."""
+    return (
+        f"{TYPE_LABELS[file.parent.name]}{NAME_SEPARATOR}{file.stem.replace('_', ' ')}"
+    )
+
 
 class CompetitionFormatAdapter:
 
-    """Class representing competition formats."""
+    """Class representing events."""
 
     async def create_competition_format(self, token: str, request_body: dict) -> str:
         """Generate create_competition_format standard values."""
@@ -37,14 +51,10 @@ class CompetitionFormatAdapter:
         url = f"{COMPETITION_FORMAT_SERVICE_URL}/competition-formats"
         async with (
             ClientSession() as session,
-            session.post(
-                url,
-                headers=headers,
-                json=request_body,
-            ) as resp,
+            session.post(url, headers=headers, json=request_body) as resp,
         ):
             res = resp.status
-            logging.info(f"create_competition_format result - got response {resp}")
+            logging.debug(f"create_competition_format result - got response {resp}")
             if res == HTTPStatus.CREATED:
                 pass
             elif resp.status == HTTPStatus.UNAUTHORIZED:
@@ -67,18 +77,14 @@ class CompetitionFormatAdapter:
             ],
         )
         url = (
-            f"{COMPETITION_FORMAT_SERVICE_URL}/"
-            f"competition-formats/{require_id(my_id)}"
+            f"{COMPETITION_FORMAT_SERVICE_URL}/competition-formats/{require_id(my_id)}"
         )
         async with (
             ClientSession() as session,
-            session.delete(
-                url,
-                headers=headers,
-            ) as resp,
+            session.delete(url, headers=headers) as resp,
         ):
             res = resp.status
-            logging.info(f"delete_competition_format result - got response {resp}")
+            logging.debug(f"delete_competition_format result - got response {resp}")
             if res == HTTPStatus.NO_CONTENT:
                 pass
             elif resp.status == HTTPStatus.UNAUTHORIZED:
@@ -109,10 +115,10 @@ class CompetitionFormatAdapter:
                 headers=headers,
             ) as resp,
         ):
-            logging.info(f"get_competition_formats - got response {resp.status}")
+            logging.debug(f"get_competition_formats - got response {resp.status}")
             if resp.status == HTTPStatus.OK:
                 competition_formats = await resp.json()
-                logging.info(
+                logging.debug(
                     f"competition_formats - got response {competition_formats}",
                 )
             elif resp.status == HTTPStatus.UNAUTHORIZED:
@@ -127,32 +133,63 @@ class CompetitionFormatAdapter:
                 )
         return competition_formats
 
-    def get_default_competition_format(self, format_type: str) -> dict:
-        """Get default settings from config file."""
-        file_dir = f"{Path.cwd()}/photo_service_gui/config"
-        config_file_name = Path(
-            f"{file_dir}/competition_format_individual_sprint.json",
-        )  # Default value
-        if format_type == "default_sprint_all_to_finals":
-            config_file_name = Path(
-                f"{file_dir}/competition_format_individual_sprint_all_to_finals.json",
-            )
-        elif format_type == "default_interval_start":
-            config_file_name = Path(
-                f"{file_dir}/competition_format_interval_start.json",
-            )
-        try:
-            with config_file_name.open() as json_file:
-                default_format = json.load(json_file)
-        except Exception as e:
-            error_text1 = f"Comp_format {format_type} missing. {file_dir}"
-            logging.exception(error_text1)
-            error_text2 = f"Current directory {Path.cwd()} - content {
-                [p.name for p in Path.cwd().iterdir()]
-            }"
-            logging.exception(error_text2)
-            raise Exception(error_text1) from e
-        return default_format
+    async def get_competition_format_by_name(self, token: str, name: str) -> dict:
+        """Get the global competition_format with this name, {} if none."""
+        headers = MultiDict(
+            [
+                (hdrs.CONTENT_TYPE, "application/json"),
+                (hdrs.AUTHORIZATION, f"Bearer {token}"),
+            ],
+        )
+        async with (
+            ClientSession() as session,
+            session.get(
+                f"{COMPETITION_FORMAT_SERVICE_URL}/competition-formats",
+                headers=headers,
+                params={"name": name},
+            ) as resp,
+        ):
+            logging.debug(f"get_competition_format_by_name - got {resp.status}")
+            if resp.status == HTTPStatus.OK:
+                competition_formats = await resp.json()
+                return competition_formats[0] if competition_formats else {}
+            if resp.status == HTTPStatus.NOT_FOUND:
+                return {}
+            if resp.status == HTTPStatus.UNAUTHORIZED:
+                err_msg = f"Login expired: {resp}"
+                raise Exception(err_msg)
+            servicename = "get_competition_format_by_name"
+            body = await resp.json()
+            logging.error(f"{servicename} failed - {resp.status} - {body}")
+            raise web.HTTPBadRequest(reason=f"Error - {resp.status}: {body['detail']}.")
+
+    def get_standard_competition_formats(self) -> list[dict]:
+        """Get the standard competition formats from the config files.
+
+        The name comes from the file (see standard_format_name), and the
+        file's datatype must be that of its folder.
+        """
+        standard_formats = []
+        for file in sorted(STANDARD_FORMATS_DIR.glob("*/*.json")):
+            try:
+                with file.open() as json_file:
+                    standard_format = json.load(json_file)
+            except Exception as e:
+                error_text = f"Standard competition format {file} could not be read."
+                logging.exception(error_text)
+                raise Exception(error_text) from e
+            if (
+                file.parent.name not in TYPE_LABELS
+                or standard_format.get("datatype") != file.parent.name
+            ):
+                error_text = (
+                    f"Standard competition format {file} has datatype "
+                    f"{standard_format.get('datatype')}, not {file.parent.name}."
+                )
+                raise Exception(error_text)
+            standard_format["name"] = standard_format_name(file)
+            standard_formats.append(standard_format)
+        return standard_formats
 
     async def update_competition_format(self, token: str, request_body: dict) -> str:
         """Generate update_competition_format standard values."""
@@ -163,19 +200,17 @@ class CompetitionFormatAdapter:
                 (hdrs.AUTHORIZATION, f"Bearer {token}"),
             ],
         )
+        competition_format_id = require_id(request_body["id"])
         url = (
-            f"{COMPETITION_FORMAT_SERVICE_URL}/competition-formats/{require_id(request_body['id'])}"
+            f"{COMPETITION_FORMAT_SERVICE_URL}/competition-formats/"
+            f"{competition_format_id}"
         )
         async with (
             ClientSession() as session,
-            session.put(
-                url,
-                headers=headers,
-                json=request_body,
-            ) as resp,
+            session.put(url, headers=headers, json=request_body) as resp,
         ):
             res = resp.status
-            logging.info(f"update_competition_format result - got response {resp}")
+            logging.debug(f"update_competition_format result - got response {resp}")
             if res == HTTPStatus.NO_CONTENT:
                 pass
             elif resp.status == HTTPStatus.UNAUTHORIZED:
@@ -188,136 +223,3 @@ class CompetitionFormatAdapter:
                     reason=f"Error - {resp.status}: {body['detail']}.",
                 )
         return f"Oppdatert competition format {resp.status}."
-
-    async def create_race_config(self, token: str, request_body: dict) -> str:
-        """Generate create_race_config standard values."""
-        servicename = "create_race_config"
-        headers = MultiDict(
-            [
-                (hdrs.CONTENT_TYPE, "application/json"),
-                (hdrs.AUTHORIZATION, f"Bearer {token}"),
-            ],
-        )
-        url = f"{COMPETITION_FORMAT_SERVICE_URL}/race-configs"
-        async with (
-            ClientSession() as session,
-            session.post(
-                url,
-                headers=headers,
-                json=request_body,
-            ) as resp,
-        ):
-            res = resp.status
-            logging.info(f"create_race_config result - got response {resp}")
-            if res == HTTPStatus.CREATED:
-                pass
-            elif resp.status == HTTPStatus.UNAUTHORIZED:
-                err_msg = f"401 Unathorized - {servicename}"
-                raise web.HTTPBadRequest(reason=err_msg)
-            else:
-                body = await resp.json()
-                logging.error(f"{servicename} failed - {resp.status} - {body}")
-                raise web.HTTPBadRequest(
-                    reason=f"Error - {resp.status}: {body['detail']}.",
-                )
-        return f"Opprettet race-config {resp.status}."
-
-    async def delete_race_config(self, token: str, my_id: str) -> str:
-        """Delete one race_config."""
-        servicename = "delete_race_config"
-        headers = MultiDict(
-            [
-                (hdrs.AUTHORIZATION, f"Bearer {token}"),
-            ],
-        )
-        url = f"{COMPETITION_FORMAT_SERVICE_URL}/race-configs/{require_id(my_id)}"
-        async with (
-            ClientSession() as session,
-            session.delete(
-                url,
-                headers=headers,
-            ) as resp,
-        ):
-            res = resp.status
-            logging.info(f"delete_race_config result - got response {resp}")
-            if res == HTTPStatus.NO_CONTENT:
-                pass
-            elif resp.status == HTTPStatus.UNAUTHORIZED:
-                err_msg = f"401 Unathorized - {servicename}"
-                raise web.HTTPBadRequest(reason=err_msg)
-            else:
-                body = await resp.json()
-                logging.error(f"{servicename} failed - {resp.status} - {body}")
-                raise web.HTTPBadRequest(
-                    reason=f"Error - {resp.status}: {body['detail']}.",
-                )
-        return f"Slettet race-config {resp.status}."
-
-    async def get_race_configs(self, token: str) -> list:
-        """Get race_configs function."""
-        race_configs = []
-        headers = MultiDict(
-            [
-                (hdrs.CONTENT_TYPE, "application/json"),
-                (hdrs.AUTHORIZATION, f"Bearer {token}"),
-            ],
-        )
-
-        async with (
-            ClientSession() as session,
-            session.get(
-                f"{COMPETITION_FORMAT_SERVICE_URL}/race-configs",
-                headers=headers,
-            ) as resp,
-        ):
-            logging.info(f"get_race_configs - got response {resp.status}")
-            if resp.status == HTTPStatus.OK:
-                race_configs = await resp.json()
-                logging.info(f"race_configs - got response {race_configs}")
-            elif resp.status == HTTPStatus.UNAUTHORIZED:
-                err_msg = f"Login expired: {resp}"
-                raise Exception(err_msg)
-            else:
-                servicename = "get_race_configs"
-                body = await resp.json()
-                logging.error(f"{servicename} failed - {resp.status} - {body}")
-                raise web.HTTPBadRequest(
-                    reason=f"Error - {resp.status}: {body['detail']}.",
-                )
-        return race_configs
-
-    async def update_race_config(self, token: str, request_body: dict) -> str:
-        """Generate update_race_config standard values."""
-        servicename = "update_race_config"
-        headers = MultiDict(
-            [
-                (hdrs.CONTENT_TYPE, "application/json"),
-                (hdrs.AUTHORIZATION, f"Bearer {token}"),
-            ],
-        )
-        url = (
-            f"{COMPETITION_FORMAT_SERVICE_URL}/"
-            f"race-configs/{require_id(request_body['id'])}"
-        )
-        async with (
-            ClientSession() as session,
-            session.put(
-                url,
-                headers=headers,
-                json=request_body,
-            ) as resp,
-        ):
-            res = resp.status
-            logging.info(f"update_race_config result - got response {resp}")
-            if res == HTTPStatus.NO_CONTENT:
-                pass
-            elif resp.status == HTTPStatus.UNAUTHORIZED:
-                err_msg = f"401 Unathorized - {servicename}"
-                raise web.HTTPBadRequest(reason=err_msg)
-            else:
-                body = await resp.json()
-                logging.error(f"{servicename} failed - {resp.status} - {body}")
-                raise web.HTTPBadRequest(
-                    reason=f"Error - {resp.status}: {body['detail']}.",
-                )
-        return f"Oppdatert race-config {resp.status}."

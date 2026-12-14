@@ -32,7 +32,9 @@ class FakePhotoService:
 
     def __init__(self) -> None:
         """Start with no saved settings and no writes."""
-        self.settings: dict[tuple[str, str], str] = {}
+        self.settings: dict[
+            tuple[str, str], str | int | float | bool | list | dict,
+        ] = {}
         self.writes: list[tuple[str, dict]] = []
 
     async def get_config(self, request: web.Request) -> web.Response:
@@ -74,7 +76,8 @@ class FakePhotoService:
 
 @pytest.fixture
 async def photo_service(
-    aiohttp_server: Any, monkeypatch: pytest.MonkeyPatch,
+    aiohttp_server: Any,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> FakePhotoService:
     """Run a fake photo-service, and point the adapter to it."""
     fake = FakePhotoService()
@@ -122,11 +125,53 @@ async def test_get_missing_setting_gives_default_without_saving(
 
 
 @pytest.mark.integration
+@pytest.mark.parametrize("saved", [False, True])
+@pytest.mark.parametrize("encoded", [False, True])
+async def test_list_setting_accepts_native_and_json_values(
+    photo_service: FakePhotoService,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    saved: bool,
+    encoded: bool,
+) -> None:
+    """Native defaults and saved JSON lists must both work without writes."""
+    key = "VIDEO_ANALYTICS_DEFAULT_IMAGE_SIZES"
+    expected = ["480x640", "736x1280"]
+    value = json.dumps(expected) if encoded else expected
+    if saved:
+        photo_service.settings[(EVENT_ID, key)] = value
+    else:
+        monkeypatch.setattr(
+            "photo_service_gui.adapters.config_adapter.default_settings",
+            lambda: {key: value},
+        )
+    adapter = ConfigAdapter()
+    assert await adapter.get_config_list("t", EVENT_ID, key) == expected
+    assert await adapter.get_config("t", EVENT_ID, key) == json.dumps(expected)
+    assert photo_service.writes == []
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("saved", [False, True])
+async def test_numeric_setting_is_returned_as_text(
+    photo_service: FakePhotoService,
+    *,
+    saved: bool,
+) -> None:
+    """Numeric defaults and saved numbers follow the get_config text contract."""
+    key = "VIDEO_CLIP_DURATION"
+    if saved:
+        photo_service.settings[(EVENT_ID, key)] = DEFAULTS[key]
+    assert await ConfigAdapter().get_config("t", EVENT_ID, key) == str(DEFAULTS[key])
+    assert photo_service.writes == []
+
+
+@pytest.mark.integration
 async def test_get_unknown_setting(photo_service: FakePhotoService) -> None:
     """An unknown setting is an error, with no write."""
     with pytest.raises(web.HTTPBadRequest) as e:
         await ConfigAdapter().get_config("t", EVENT_ID, "NO_SUCH_SETTING")
-    assert "NO_SUCH_SETTING not found" in e.value.reason
+    assert "Fant ikke innstillingen NO_SUCH_SETTING" in e.value.reason
     assert photo_service.writes == []
 
 
@@ -167,7 +212,7 @@ async def test_update_unknown_setting(photo_service: FakePhotoService) -> None:
     """An unknown setting is rejected, and nothing is created."""
     with pytest.raises(web.HTTPBadRequest) as e:
         await ConfigAdapter().update_config("t", EVENT_ID, "NO_SUCH_SETTING", "x")
-    assert "NO_SUCH_SETTING not found" in e.value.reason
+    assert "Fant ikke innstillingen NO_SUCH_SETTING" in e.value.reason
     assert [method for method, _ in photo_service.writes] == ["PUT"]
     assert photo_service.settings == {}
 
@@ -200,7 +245,9 @@ def test_with_defaults() -> None:
 
 @pytest.mark.integration
 async def test_settings_page_shows_all_settings(
-    client: Any, photo_service: FakePhotoService, monkeypatch: pytest.MonkeyPatch,
+    client: Any,
+    photo_service: FakePhotoService,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A new event shows every setting, with the default, so it can be changed."""
     photo_service.settings[(EVENT_ID, "VIDEO_STORAGE_MODE")] = "saved value"

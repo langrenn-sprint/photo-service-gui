@@ -3,8 +3,8 @@
 import json
 import logging
 
-from ..adapters.albums_adapter import AlbumsAdapter
-from ..adapters.photos_adapter import PhotosAdapter
+from photo_service_gui.adapters.albums_adapter import AlbumsAdapter
+from photo_service_gui.adapters.photos_adapter import PhotosAdapter
 
 
 class FotoService:
@@ -21,7 +21,11 @@ class FotoService:
 
     async def delete_all_local_photos(self, token: str, event_id: str) -> str:
         """Delete all local copies of photo information."""
-        photos = await PhotosAdapter().get_all_photos(token, event_id)
+        photos = await PhotosAdapter().get_all_photos(
+            token,
+            event_id,
+            starred=False,
+        )
         for photo in photos:
             result = await PhotosAdapter().delete_photo(token, photo["id"])
             logging.info(f"Deleted photo with id {photo['id']}, result {result}")

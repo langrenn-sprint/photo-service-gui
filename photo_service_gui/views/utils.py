@@ -8,6 +8,7 @@ from aiohttp import web
 from aiohttp_session import get_session, new_session
 
 from photo_service_gui.adapters import EventsAdapter, UserAdapter
+from photo_service_gui.adapters.login_errors import is_login_error
 
 UNEXPECTED_ERROR = "Det har oppstått en uventet feil. Feilen er logget."
 LOGIN_AGAIN = "Innloggingen er utløpt. Logg inn på nytt."
@@ -17,16 +18,6 @@ LOGIN_REQUIRED = "Logg inn for å se denne siden"
 def login_location(informasjon: str) -> str:
     """Return the login page URL, with a message."""
     return f"/login?{urlencode({'informasjon': informasjon})}"
-
-
-def is_login_error(e: Exception) -> bool:
-    """Return True if the error is a missing or expired login (401).
-
-    The adapters report 401 as "401 Unathorized - …", "401 Unauthorized - …"
-    or "Login expired: …".
-    """
-    text = str(e.reason) if isinstance(e, web.HTTPException) else str(e)
-    return text.startswith("401") or "Login expired" in text
 
 
 def error_text(e: Exception) -> str:

@@ -74,6 +74,7 @@ async def test_get_all_photos_with_limit(
         result = await photos_adapter.get_all_photos(
             token=mock_token,
             event_id="event-123",
+            starred=False,
             limit=10,
         )
         assert isinstance(result, list)

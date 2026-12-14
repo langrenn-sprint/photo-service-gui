@@ -4,12 +4,12 @@ import logging
 import os
 from http import HTTPStatus
 
-from aiohttp import ClientSession, hdrs
+from aiohttp import ClientSession, hdrs, web
 from multidict import MultiDict
 
 from photo_service_gui.model import Album, AlbumSchema
 
-from ..services.ids import require_id
+from .ids import require_id
 
 PHOTOS_HOST_SERVER = os.getenv("PHOTOS_HOST_SERVER", "localhost")
 PHOTOS_HOST_PORT = os.getenv("PHOTOS_HOST_PORT", "8092")
@@ -48,6 +48,9 @@ class AlbumsAdapter:
             else:
                 err_msg = f"Error {resp.status} getting albums: {resp} "
                 logging.error(err_msg)
+                raise web.HTTPBadRequest(
+                    reason=f"get_all_albums failed - {resp.status} - {resp.reason}",
+                )
         # convert to Album type
         schema = AlbumSchema(many=True)
         return schema.load(albums)  # type: ignore[no-untyped-call]

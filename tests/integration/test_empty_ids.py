@@ -10,8 +10,8 @@ import pytest
 from aiohttp import web
 
 from photo_service_gui.adapters.albums_adapter import AlbumsAdapter
+from photo_service_gui.adapters.ids import require_id
 from photo_service_gui.adapters.photos_adapter import PhotosAdapter
-from photo_service_gui.services.ids import require_id
 
 
 @pytest.fixture
