@@ -5,7 +5,7 @@ import logging
 import aiohttp_jinja2
 from aiohttp import web
 
-from photo_service_gui.services import EventsAdapter, StatusAdapter
+from photo_service_gui.adapters import EventsAdapter, StatusAdapter
 
 from .utils import (
     check_login,

@@ -1,7 +1,7 @@
 """Module for config adapter."""
 
-import ast
 import copy
+import functools
 import json
 import logging
 import os
@@ -14,34 +14,46 @@ from multidict import MultiDict
 PHOTOS_HOST_SERVER = os.getenv("PHOTOS_HOST_SERVER", "localhost")
 PHOTOS_HOST_PORT = os.getenv("PHOTOS_HOST_PORT", "8092")
 PHOTO_SERVICE_URL = f"http://{PHOTOS_HOST_SERVER}:{PHOTOS_HOST_PORT}"
-PROJECT_ROOT = f"{Path.cwd()}/photo_service_gui"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+# Message when photo-service answers 403: only admin may save settings.
+NO_ACCESS_CONFIG = "Du har ikke tilgang til å endre innstillinger. Krever rollen admin."
+
+
+def _config_text(value: object) -> str:
+    """Keep strings unchanged and JSON-encode native configuration values."""
+    return value if isinstance(value, str) else json.dumps(value)
+
+
+@functools.cache
+def _read_default_settings() -> dict:
+    """Read global_settings.json, once: it is part of the image.
+
+    The settings are read often, e.g. on each update of the timing
+    dashboard, and reading the file blocks the event loop.
+    """
+    config_file = PROJECT_ROOT / "config" / "global_settings.json"
+    with config_file.open() as json_file:
+        return json.load(json_file)
 
 
 def default_settings() -> dict:
     """Return the default settings, from global_settings.json.
 
-    Raises web.HTTPBadRequest if the file cannot be read.
+    A copy, so a caller that changes it does not change the defaults.
     """
-    config_file = Path(f"{PROJECT_ROOT}/config/global_settings.json")
-    with config_file.open() as json_file:
-        try:
-            return json.load(json_file)
-        except json.JSONDecodeError as e:
-            informasjon = f"Error decoding JSON from {config_file}"
-            logging.exception(informasjon)
-            raise web.HTTPBadRequest(reason=informasjon) from e
+    return dict(_read_default_settings())
 
 
 def default_value(key: str) -> str:
     """Return the default value of a setting, from global_settings.json.
 
-    Raises web.HTTPBadRequest if the file cannot be read, or the setting is
-    unknown.
+    Raises web.HTTPBadRequest if the setting is unknown.
     """
     settings = default_settings()
     if key in settings:
-        return settings[key]
-    informasjon = f"Config {key} not found in global_settings.json."
+        return _config_text(settings[key])
+    informasjon = f"Fant ikke innstillingen {key} i global_settings.json."
     logging.error(informasjon)
     raise web.HTTPBadRequest(reason=informasjon)
 
@@ -55,8 +67,8 @@ def with_defaults(saved: list) -> list:
     global_settings.json come first, in that order, then saved settings that
     are not in the file.
     """
-    defaults = default_settings()
     saved_values = {setting["key"]: setting["value"] for setting in saved}
+    defaults = default_settings()
     settings = [
         {
             "key": key,
@@ -78,7 +90,7 @@ class ConfigAdapter:
     """Class representing config."""
 
     async def get_config(self, token: str, event_id: str, key: str) -> str:
-        """Get config by key function."""
+        """Return saved or default config as text, encoding native values as JSON."""
         config = {}
         headers = MultiDict(
             [
@@ -109,7 +121,7 @@ class ConfigAdapter:
                 informasjon = f"{servicename} failed - {resp.status} - {body['detail']}"
                 logging.error(informasjon)
                 raise web.HTTPBadRequest(reason=informasjon)
-        return config["value"]
+        return _config_text(config["value"])
 
     async def get_all_configs(self, token: str, event_id: str) -> list:
         """Get config by google id function."""
@@ -161,20 +173,9 @@ class ConfigAdapter:
 
     async def get_config_list(self, token: str, event_id: str, key: str) -> list:
         """Get config list value."""
-        config_value = await self.get_config(token, event_id, key)
-        if isinstance(config_value, list):
-            return config_value
-        try:
-            # convert from json string to list
-            return json.loads(config_value)
-        except json.JSONDecodeError:
-            pass
-        # then try Python literal (handles "['a','b']")
-        try:
-            return ast.literal_eval(config_value)
-        except (ValueError, SyntaxError):
-            logging.exception(f"JSON for key '{key}', value '{config_value}'")
-            return []
+        string_value = await self.get_config(token, event_id, key)
+        # convert from json string to list
+        return json.loads(string_value)
 
     async def get_config_img_res_tuple(
         self,
@@ -187,7 +188,7 @@ class ConfigAdapter:
         try:
             tuple_value = tuple(map(int, string_value.split("x")))
         except ValueError:
-            informasjon = f"Error - {key} is not a tuple."
+            informasjon = f"Feil: Innstillingen {key} må være en tuppel."
             raise Exception(informasjon) from None
         return tuple_value
 
@@ -199,7 +200,7 @@ class ConfigAdapter:
         value: str,
     ) -> str:
         """Create new config function."""
-        servicename = f"create_config - key/value: {key}/{value}"
+        servicename = "create_config"
         result = ""
         headers = MultiDict(
             [
@@ -229,6 +230,8 @@ class ConfigAdapter:
             elif resp.status == HTTPStatus.UNAUTHORIZED:
                 informasjon = f"Login expired: {resp}"
                 raise Exception(informasjon)
+            elif resp.status == HTTPStatus.FORBIDDEN:
+                raise web.HTTPForbidden(reason=NO_ACCESS_CONFIG)
             else:
                 body = await resp.json()
                 informasjon = f"{servicename} failed - {resp.status} - {body['detail']}"
@@ -257,7 +260,7 @@ class ConfigAdapter:
     ) -> str:
         """Update config function."""
         response = ""
-        servicename = f"update_config - key/value: {key}/{new_value}"
+        servicename = "update_config"
         headers = MultiDict(
             [
                 (hdrs.CONTENT_TYPE, "application/json"),
@@ -289,6 +292,8 @@ class ConfigAdapter:
             elif resp.status == HTTPStatus.UNAUTHORIZED:
                 informasjon = f"Login expired: {resp}"
                 raise Exception(informasjon)
+            elif resp.status == HTTPStatus.FORBIDDEN:
+                raise web.HTTPForbidden(reason=NO_ACCESS_CONFIG)
             else:
                 body = await resp.json()
                 informasjon = f"{servicename} failed - {resp.status} - {body['detail']}"

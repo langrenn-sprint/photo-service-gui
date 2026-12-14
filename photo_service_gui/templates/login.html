@@ -3,10 +3,10 @@
   {{ lopsinfo }}
 {% endblock %}
 
-{% block headercontainer %}Login <img id=header_icon src="../static/icon_user.png"> {% endblock %}
+{% block headercontainer %}Login <img id=header_icon src="/static/icon_user.png" alt=""> {% endblock %}
 
 {% block titlemain %}
-  <img id=menu_icon src="../static/icon_user.png"> {{ lopsinfo }}
+  <img id=menu_icon src="/static/icon_user.png" alt=""> {{ lopsinfo }}
 {% endblock %}
 
 {% block content %}
@@ -28,7 +28,12 @@
           </tr>
           <tr>
             <td>Passord</td>
-            <td><input type=password name="newpassword" value=""></td>
+            <td>
+              <div class="password-control">
+                <input id="newpassword" type="password" name="newpassword" value="">
+                <button class="password-toggle" type="button" data-password-toggle="newpassword" aria-controls="newpassword" aria-label="Vis passord" aria-pressed="false">Vis</button>
+              </div>
+            </td>
           </tr>
           <td colspan=2>
             <input type="submit" name=create value="  Opprett  " class="btn btn-default">
@@ -44,7 +49,10 @@
               Brukernavn<br>
               <input type=text name="username" value=""><br>
               Passord<br>
-              <input type=password name="password" value="">
+              <div class="password-control">
+                <input id="password" type="password" name="password" value="">
+                <button class="password-toggle" type="button" data-password-toggle="password" aria-controls="password" aria-label="Vis passord" aria-pressed="false">Vis</button>
+              </div>
               <div id=spacer></div>
               <input type="submit" name=Login value="Logg inn" class="btn btn-default">
             </div>

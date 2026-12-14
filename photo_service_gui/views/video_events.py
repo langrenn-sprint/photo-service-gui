@@ -8,15 +8,17 @@ from urllib.parse import urlencode
 import aiohttp_jinja2
 from aiohttp import web
 
-from photo_service_gui.services import (
+from photo_service_gui.adapters import (
     ConfigAdapter,
     EventsAdapter,
-    GoogleCloudStorageAdapter,
-    LiveStreamService,
     PhotosFileAdapter,
     ServiceInstanceAdapter,
     StatusAdapter,
 )
+from photo_service_gui.services.google_cloud_storage_adapter import (
+    GoogleCloudStorageAdapter,
+)
+from photo_service_gui.services.live_stream_service import LiveStreamService
 
 from .utils import (
     check_login,

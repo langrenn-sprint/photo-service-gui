@@ -8,7 +8,7 @@ from photo_service_gui.services.google_cloud_storage_adapter import (
     GoogleCloudStorageAdapter,
 )
 
-VISION_ROOT_PATH = f"{Path.cwd()}/photo_service_gui/files"
+VISION_ROOT_PATH = str(Path(__file__).resolve().parents[1] / "files")
 CAPTURED_FILE_PATH = f"{VISION_ROOT_PATH}/CAPTURE"
 CAPTURED_RAW_FILE_PATH = f"{VISION_ROOT_PATH}/RAW_CAPTURE"
 CAPTURED_ARCHIVE_PATH = f"{VISION_ROOT_PATH}/CAPTURE/archive"

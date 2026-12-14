@@ -6,7 +6,7 @@ from http import HTTPStatus
 import pytest
 from aiohttp import web
 
-from photo_service_gui.services import PhotosAdapter
+from photo_service_gui.adapters import PhotosAdapter
 
 PHOTOS_HOST_SERVER = os.getenv("PHOTOS_HOST_SERVER", "localhost")
 PHOTOS_HOST_PORT = os.getenv("PHOTOS_HOST_PORT", "8092")
@@ -74,6 +74,7 @@ async def test_get_all_photos_with_limit(
         result = await photos_adapter.get_all_photos(
             token=mock_token,
             event_id="event-123",
+            starred=False,
             limit=10,
         )
         assert isinstance(result, list)

@@ -5,6 +5,84 @@
 
 /* page layout */
 .status-card { padding:12px; border-radius:6px; background:#f7f9fc; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+
+.dropdown:hover .dropdown-content,
+.dropdown:focus-within .dropdown-content,
+.dropdown.is-open .dropdown-content {
+  display: block;
+}
+
+.dropbtn {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.message-banner {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.4rem;
+  background: #edf5fb;
+  color: #333;
+}
+
+.message-banner:empty {
+  display: none;
+}
+
+.message-banner[role="alert"] {
+  border: 1px solid #e8c77a;
+  background: #fff6dc;
+}
+
+.message-banner a {
+  margin-left: 0.5rem;
+  color: #337ab7;
+  font-weight: 600;
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 2000;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.75rem 1rem;
+  transform: translateY(-150%);
+  border-radius: 0.3rem;
+  background: #fff;
+  color: #337ab7;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.password-control {
+  display: flex;
+  max-width: 28rem;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.password-control input {
+  flex: 1;
+  min-width: 0;
+}
+
+.password-toggle {
+  min-width: 4rem;
+}
+
+.btn:focus-visible,
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(23, 105, 170, 0.45);
+  outline-offset: 2px;
+}
+
 .preview-img { max-width:100%; height:auto; display:block; border-radius:4px; cursor:zoom-in; }
 .controls .btn { margin-right:8px; }
 
@@ -20,3 +98,15 @@
 .ve-modal-panel { position:relative; max-width:90vw; max-height:90vh; background:#fff; border-radius:6px; padding:12px; box-shadow:0 8px 24px rgba(0,0,0,.2); overflow:auto; }
 .ve-modal-panel img { max-width:100%; height:auto; display:block; margin:0 auto; }
 .ve-modal-close { position:absolute; top:8px; right:8px; background:transparent; border:0; font-size:26px; line-height:1; cursor:pointer; }
+
+@media (max-width: 700px) {
+  main.container {
+    width: 100%;
+    padding-right: 1rem;
+    padding-left: 1rem;
+  }
+
+  .status-card {
+    overflow-wrap: anywhere;
+  }
+}

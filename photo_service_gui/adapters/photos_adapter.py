@@ -23,6 +23,8 @@ class PhotosAdapter:
         self,
         token: str,
         event_id: str,
+        *,
+        starred: bool = False,
         limit: int | None = None,
     ) -> list:
         """Get all photos function."""
@@ -34,15 +36,14 @@ class PhotosAdapter:
             ],
         )
         url = f"{PHOTO_SERVICE_URL}/photos?eventId={event_id}"
+        if starred:
+            url += f"&starred={starred}"
         if limit:
             url += f"&limit={limit}"
 
         async with (
             ClientSession() as session,
-            session.get(
-                url,
-                headers=headers,
-            ) as resp,
+            session.get(url, headers=headers) as resp,
         ):
             if resp.status == HTTPStatus.OK:
                 photos = await resp.json()
@@ -52,6 +53,9 @@ class PhotosAdapter:
                 raise Exception(err_msg)
             else:
                 logging.error(f"Error {resp.status} getting photos: {resp} ")
+                raise web.HTTPBadRequest(
+                    reason=f"get_all_photos failed - {resp.status} - {resp.reason}",
+                )
 
         return photos
 
@@ -108,10 +112,7 @@ class PhotosAdapter:
 
         async with (
             ClientSession() as session,
-            session.get(
-                url,
-                headers=headers,
-            ) as resp,
+            session.get(url, headers=headers) as resp,
         ):
             if resp.status == HTTPStatus.OK:
                 photos = await resp.json()
@@ -121,6 +122,12 @@ class PhotosAdapter:
                 raise Exception(err_msg)
             else:
                 logging.error(f"Error {resp.status} getting photos: {resp} ")
+                raise web.HTTPBadRequest(
+                    reason=(
+                        f"get_photos_by_race_id failed - "
+                        f"{resp.status} - {resp.reason}"
+                    ),
+                )
         return photos
 
     async def get_photos_by_raceclass(
@@ -128,6 +135,8 @@ class PhotosAdapter:
         token: str,
         event_id: str,
         raceclass: str,
+        *,
+        starred: bool = False,
         limit: int | None = None,
     ) -> list:
         """Get all photos function."""
@@ -139,19 +148,16 @@ class PhotosAdapter:
             ],
         )
         url = f"{PHOTO_SERVICE_URL}/photos?eventId={event_id}&raceclass={raceclass}"
+        if starred:
+            url += f"&starred={starred}"
         if limit:
             url += f"&limit={limit}"
 
         async with (
             ClientSession() as session,
-            session.get(
-                url,
-                headers=headers,
-            ) as resp,
+            session.get(url, headers=headers) as resp,
         ):
-            logging.debug(
-                f"get_photos_by_raceclass - got response {resp.status}",
-            )
+            logging.debug(f"get_photos_by_raceclass - got response {resp.status}")
             if resp.status == HTTPStatus.OK:
                 photos = await resp.json()
                 logging.debug(f"photos - got response {photos}")
@@ -160,6 +166,12 @@ class PhotosAdapter:
                 raise Exception(err_msg)
             else:
                 logging.error(f"Error {resp.status} getting photos: {resp} ")
+                raise web.HTTPBadRequest(
+                    reason=(
+                        f"get_photos_by_raceclass failed - "
+                        f"{resp.status} - {resp.reason}"
+                    ),
+                )
         return photos
 
     async def get_photo_by_g_base_url(self, token: str, g_base_url: str) -> dict:
@@ -243,10 +255,7 @@ class PhotosAdapter:
         url = f"{PHOTO_SERVICE_URL}/photos/{require_id(my_id)}"
         async with (
             ClientSession() as session,
-            session.delete(
-                url,
-                headers=headers,
-            ) as resp,
+            session.delete(url, headers=headers) as resp,
         ):
             logging.debug(f"Delete photo: {my_id} - res {resp.status}")
             if resp.status == HTTPStatus.NO_CONTENT:
@@ -259,7 +268,7 @@ class PhotosAdapter:
     async def update_photo(self, token: str, my_id: str, request_body: dict) -> int:
         """Update photo function."""
         servicename = "update_photo"
-        result = ""
+        result = int(HTTPStatus.NO_CONTENT)
         headers = MultiDict(
             [
                 (hdrs.CONTENT_TYPE, "application/json"),

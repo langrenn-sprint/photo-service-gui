@@ -5,7 +5,7 @@ import os
 import pytest
 from aiohttp import web
 
-from photo_service_gui.services import EventsAdapter
+from photo_service_gui.adapters import EventsAdapter
 
 EVENT_HOST_SERVER = os.getenv("EVENT_HOST_SERVER", "localhost")
 EVENT_HOST_PORT = os.getenv("EVENT_HOST_PORT", "8082")

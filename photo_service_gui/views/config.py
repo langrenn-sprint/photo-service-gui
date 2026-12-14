@@ -5,12 +5,9 @@ import logging
 import aiohttp_jinja2
 from aiohttp import web
 
-from photo_service_gui.services import (
-    ConfigAdapter,
-    LiveStreamService,
-    ServiceInstanceAdapter,
-)
-from photo_service_gui.services.config_adapter import with_defaults
+from photo_service_gui.adapters import ConfigAdapter, ServiceInstanceAdapter
+from photo_service_gui.adapters.config_adapter import with_defaults
+from photo_service_gui.services.live_stream_service import LiveStreamService
 
 from .utils import (
     check_login,

@@ -16,8 +16,8 @@ import pytest
 from aiohttp import web
 from yarl import URL
 
-from photo_service_gui.services import EventsAdapter, UserAdapter
-from photo_service_gui.services.user_adapter import NOT_ACTIVATED
+from photo_service_gui.adapters import EventsAdapter, UserAdapter
+from photo_service_gui.adapters.user_adapter import NOT_ACTIVATED
 from photo_service_gui.views.utils import (
     LOGIN_AGAIN,
     LOGIN_REQUIRED,

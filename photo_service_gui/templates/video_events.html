@@ -310,7 +310,7 @@
 
       <section class="row" aria-label="Previews and configuration">
         <div class="col-md-6 preview-col">
-          <form action="/video_events" method="post" class="form-vertical" id="config-form" aria-label="Video configuration">
+          <form action="/video_events" method="post" class="form-vertical" id="config-form" aria-label="Video configuration" data-track-changes>
             <div class="form-group">
               <label for="video_clip_duration">Videoklipp varighet (s)</label>
               <input id="video_clip_duration" name="video_clip_duration" type="number" class="form-control" value="{{ service_status.video_clip_duration }}">
@@ -348,7 +348,7 @@
             <br>
             <div style="margin-top:8px;">
               <input type="hidden" name=event_id value="{{ event_id }}">
-              <button type="submit" name="update_config" class="btn btn-success">Lagre</button>
+              <button type="submit" name="update_config" class="btn btn-success" data-save-button data-saving-text="Lagrer …">Lagre</button>
               <button type="submit" name="reset_config" class="btn btn-warning">Nullstill</button>
             </div>
           </form>

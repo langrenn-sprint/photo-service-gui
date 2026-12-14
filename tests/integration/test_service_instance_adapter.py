@@ -8,7 +8,7 @@ import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestClient as _TestClient
 
-from photo_service_gui.services import ServiceInstanceAdapter
+from photo_service_gui.adapters import ServiceInstanceAdapter
 
 PHOTOS_HOST_SERVER = os.getenv("PHOTOS_HOST_SERVER", "localhost")
 PHOTOS_HOST_PORT = os.getenv("PHOTOS_HOST_PORT", "8092")
