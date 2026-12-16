@@ -11,8 +11,10 @@ from photo_service_gui.adapters import UserAdapter
 from photo_service_gui.adapters.user_adapter import NOT_ACTIVATED
 
 from .utils import (
+    NO_ACCESS,
     check_login_open,
     error_text,
+    has_photo_role,
 )
 
 
@@ -77,7 +79,11 @@ class Login(web.View):
                     str(form["password"]),
                     session,
                 )
-                if result == HTTPStatus.OK:
+                if result == HTTPStatus.OK and not has_photo_role(session):
+                    session.invalidate()
+                    informasjon = NO_ACCESS
+                    result = HTTPStatus.FORBIDDEN
+                elif result == HTTPStatus.OK:
                     informasjon = "Innlogget!"
                 elif result == HTTPStatus.FORBIDDEN:
                     informasjon = NOT_ACTIVATED

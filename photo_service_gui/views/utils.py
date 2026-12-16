@@ -5,7 +5,7 @@ from typing import NoReturn
 from urllib.parse import urlencode
 
 from aiohttp import web
-from aiohttp_session import get_session, new_session
+from aiohttp_session import Session, get_session, new_session
 
 from photo_service_gui.adapters import EventsAdapter, UserAdapter
 from photo_service_gui.adapters.login_errors import is_login_error
@@ -13,6 +13,19 @@ from photo_service_gui.adapters.login_errors import is_login_error
 UNEXPECTED_ERROR = "Det har oppstått en uventet feil. Feilen er logget."
 LOGIN_AGAIN = "Innloggingen er utløpt. Logg inn på nytt."
 LOGIN_REQUIRED = "Logg inn for å se denne siden"
+NO_ACCESS = (
+    "Du har ikke tilgang til bildetjenesten. Den er for admin og resultat-admin."
+)
+
+# Roles with photo rights, as in the role model (event-service-gui#215).
+# The pages use Google Cloud Storage with the service's own credentials, so
+# this check is the only access control for those operations.
+PHOTO_ROLES = ("admin", "result-admin")
+
+
+def has_photo_role(session: Session) -> bool:
+    """Return true if the logged-in user's role has photo rights."""
+    return session.get("role") in PHOTO_ROLES
 
 
 def login_location(informasjon: str) -> str:
@@ -71,12 +84,16 @@ def error_message(view: web.View, e: Exception) -> str:
 async def check_login(self) -> dict:
     """Check login and return user credentials.
 
-    A user that is not logged in is sent to the login page.
+    A user that is not logged in is sent to the login page, and so is a user
+    whose role has no photo rights.
     """
     session = await get_session(self.request)
     loggedin = UserAdapter().isloggedin(session)
     if not loggedin:
         raise web.HTTPSeeOther(location=login_location(LOGIN_REQUIRED))
+    if not has_photo_role(session):
+        session.invalidate()
+        raise web.HTTPSeeOther(location=login_location(NO_ACCESS))
 
     return {
         "name": session["name"],
@@ -86,11 +103,14 @@ async def check_login(self) -> dict:
 
 
 async def check_login_open(self) -> dict:
-    """Check login and return credentials."""
+    """Check login and return credentials.
+
+    A user without a photo role is shown as a guest.
+    """
     user = {}
     session = await get_session(self.request)
     loggedin = UserAdapter().isloggedin(session)
-    if loggedin:
+    if loggedin and has_photo_role(session):
         user = {
             "name": session["name"],
             "loggedin": True,
